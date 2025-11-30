@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../api/ApiService.dart';
-import '../model/NasFile.dart';
+import '../model/nas_file.dart';
 
 class NasController extends ChangeNotifier {
   final ApiService _service = ApiService();

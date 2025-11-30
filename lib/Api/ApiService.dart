@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import '../utils/constants.dart';
-import '../model/NasFile.dart';
+import '../model/nas_file.dart';
 
 class ApiService {
   final Dio _dio = Dio(BaseOptions(baseUrl: Constants.baseUrl));

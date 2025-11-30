@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meu_nas_app/pages/main_screen.dart';
 import 'package:provider/provider.dart';
 import '../bloc/nas_controller.dart';
 import 'pages/HomePage.dart'; // Verifique se o nome do arquivo está certo
@@ -16,10 +17,10 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [ChangeNotifierProvider(create: (_) => NasController())],
       child: MaterialApp(
-        // O MaterialApp é filho do Provider
         title: 'Gabriel NAS',
         debugShowCheckedModeBanner: false, // Remove a faixinha "Debug"
         theme: ThemeData(primarySwatch: Colors.blue),
+        home: const MainScreen(), // <--- MUDE AQUI (Era HomePage)
         initialRoute: '/',
         routes: {'/': (context) => const HomePage()},
       ),

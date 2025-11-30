@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../model/NasFile.dart'; // Note que ajustei para o nome do SEU arquivo
+import '../model/nas_file.dart';
 
 class FileTile extends StatelessWidget {
   final NasFile file;

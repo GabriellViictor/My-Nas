@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meu_nas_app/pages/server_page.dart';
 import 'package:provider/provider.dart';
 import '../widgets/FileTile.dart';
 import '../bloc/nas_controller.dart';
@@ -25,7 +26,20 @@ class _HomePageState extends State<HomePage> {
     final controller = Provider.of<NasController>(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Meu NAS Pessoal")),
+      appBar: AppBar(
+        title: const Text("Meu NAS Pessoal"),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings_remote), // Ícone de admin
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ServerPage()),
+              );
+            },
+          ),
+        ],
+      ),
 
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => controller.pickAndUploadFiles(),
