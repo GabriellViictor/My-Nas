@@ -31,7 +31,7 @@ class _GalleryPageState extends State<GalleryPage> {
             return const Center(child: CircularProgressIndicator());
           }
 
-          // Filtra apenas o que é imagem (jpg, png, jpeg)
+          //  Filtra apenas o que é imagem (jpg, png,jpeg)
           final images = controller.files.where((file) {
             final name = file.name.toLowerCase();
             return name.endsWith('.jpg') ||

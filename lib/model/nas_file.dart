@@ -1,16 +1,15 @@
 class NasFile {
   final String name;
   final int size;
-  final String? createdAt;
+  final bool isDirectory; // <--- Novo campo
 
-  NasFile({required this.name, required this.size, this.createdAt});
+  NasFile({required this.name, required this.size, this.isDirectory = false});
 
-  // Converte o JSON do servidor para o Objeto Dart
   factory NasFile.fromJson(Map<String, dynamic> json) {
     return NasFile(
-      name: json['name'] ?? '',
+      name: json['name'],
       size: json['size'] ?? 0,
-      createdAt: json['createdAt'],
+      isDirectory: json['isDirectory'] ?? false,
     );
   }
 }

@@ -33,10 +33,15 @@ dependencies:
   dio: ^5.4.0           # Para fazer as requisições HTTP
   file_picker: ^8.0.0  
   provider: ^6.1.1      # Para gerenciamento de estado (o jeito mais limpo)
-  permission_handler: ^11.1.0 # Para pedir permissão da galeria
   open_file: ^3.3.2     # Para abrir o arquivo depois de baixar
   path_provider: ^2.1.2 # Para saber onde salvar os downloads
-  
+  shelf: ^1.4.0
+  shelf_router: ^1.1.0
+  shelf_static: ^1.1.0
+  permission_handler: ^11.0.0
+  network_info_plus: ^5.0.0
+  shelf_multipart: ^1.0.0 # Necessário para receber uploads
+  mime: ^1.0.4
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.

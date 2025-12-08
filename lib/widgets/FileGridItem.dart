@@ -1,7 +1,7 @@
 // widgets/file_grid_item.dart
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../model/nasFile.dart';
+import 'package:meu_nas_app/model/nas_file.dart';
 import '../utils/constants.dart'; // Onde tem a URL base
 
 class FileGridItem extends StatelessWidget {

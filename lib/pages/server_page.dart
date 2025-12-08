@@ -1,9 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // Importante para copiar o IP
 import 'package:permission_handler/permission_handler.dart';
-import 'package:open_file/open_file.dart'; // Adicione ao pubspec: open_file: ^3.3.2
+import 'package:open_file/open_file.dart';
 import 'package:dio/dio.dart';
-import '../utils/constants.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/constants.dart'; // Mantenha se ainda usar para outras coisas
 
 class ServerPage extends StatefulWidget {
   const ServerPage({super.key});
@@ -15,29 +17,44 @@ class ServerPage extends StatefulWidget {
 class _ServerPageState extends State<ServerPage> {
   bool isServerOnline = false;
   bool isLoading = false;
+  String myIp = "Carregando...";
   List<FileSystemEntity> localFiles = [];
-
-  // Caminho da pasta onde o Node.js está salvando (Pasta Downloads pública)
-  final String localPath = "/storage/emulated/0/Download/GabrielNAS";
-
+  final String localPath = "/storage/emulated/0/Download/MyNas";
+  
   @override
   void initState() {
     super.initState();
+    _getDeviceIp();
     _checkServerStatus();
     _loadLocalFiles();
   }
 
-  // 1. Checa se o Termux está rodando
+  // Tenta descobrir o IP do próprio dispositivo (Visual apenas)
+  Future<void> _getDeviceIp() async {
+    try {
+      for (var interface in await NetworkInterface.list()) {
+        for (var addr in interface.addresses) {
+          if (addr.type == InternetAddressType.IPv4 && !addr.isLoopback) {
+            setState(() {
+              // Assume que a porta é 3000 (padrão do seu node)
+              myIp = "http://${addr.address}:3000";
+            });
+            return;
+          }
+        }
+      }
+    } catch (e) {
+      setState(() => myIp = "Não identificado");
+    }
+  }
+
   Future<void> _checkServerStatus() async {
     setState(() => isLoading = true);
+    // Aqui usamos localhost pois o ServerPage roda no MESMO celular que o servidor
     try {
-      // Tenta bater na rota de status do seu servidor
       final dio = Dio();
-      // Timeout curto: se não responder em 2s, está desligado
-      await dio.get(
-        '${Constants.baseUrl}/Status',
-        options: Options(receiveTimeout: const Duration(seconds: 2)),
-      );
+      await dio.get('http://localhost:3000/Status',
+          options: Options(receiveTimeout: const Duration(seconds: 2)));
       setState(() => isServerOnline = true);
     } catch (e) {
       setState(() => isServerOnline = false);
@@ -46,119 +63,141 @@ class _ServerPageState extends State<ServerPage> {
     }
   }
 
-  // 2. Lê os arquivos da pasta local do Android
   Future<void> _loadLocalFiles() async {
-    // Pede permissão para ler arquivos
     var status = await Permission.storage.status;
-    if (!status.isGranted) {
-      await Permission.storage.request();
-      // Para Android 11+ talvez precise de manageExternalStorage
-      if (await Permission.manageExternalStorage.isDenied) {
-        await Permission.manageExternalStorage.request();
-      }
-    }
-
+    if (!status.isGranted) await Permission.storage.request();
+    
     final dir = Directory(localPath);
     if (await dir.exists()) {
       setState(() {
-        // Pega os arquivos e ordena do mais recente para o mais antigo
         localFiles = dir.listSync()
-          ..sort(
-            (a, b) => b.statSync().modified.compareTo(a.statSync().modified),
-          );
+          ..sort((a, b) => b.statSync().modified.compareTo(a.statSync().modified));
       });
-    } else {
-      // Se a pasta não existe, cria (embora o Node deva criar)
-      await dir.create(recursive: true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        title: const Text("Painel do Servidor NAS"),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              _checkServerStatus();
-              _loadLocalFiles();
-            },
-          ),
-        ],
+        title: const Text("Modo Servidor (NAS)"),
+        centerTitle: true,
+        elevation: 0,
       ),
       body: Column(
         children: [
-          // === ÁREA DE STATUS (O BOTÃO START/STOP VISUAL) ===
+          // === CARTÃO DE STATUS ===
           Container(
-            padding: const EdgeInsets.all(20),
-            color: isServerOnline ? Colors.green.shade100 : Colors.red.shade100,
-            child: Row(
-              children: [
-                Icon(
-                  isServerOnline ? Icons.check_circle : Icons.error,
-                  color: isServerOnline ? Colors.green : Colors.red,
-                  size: 40,
+            width: double.infinity,
+            margin: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 5),
                 ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isServerOnline ? "NAS ONLINE" : "NAS OFFLINE",
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                        ),
+              ],
+            ),
+            child: Column(
+              children: [
+                // Ícone de Power
+                GestureDetector(
+                  onTap: _checkServerStatus,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isServerOnline ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+                      border: Border.all(
+                        color: isServerOnline ? Colors.green : Colors.red,
+                        width: 3,
                       ),
-                      Text(
-                        isServerOnline
-                            ? "O servidor está rodando no Termux."
-                            : "Abra o Termux e rode 'node dist/server.js'",
-                      ),
-                    ],
+                    ),
+                    child: Icon(
+                      Icons.power_settings_new,
+                      size: 50,
+                      color: isServerOnline ? Colors.green : Colors.red,
+                    ),
                   ),
                 ),
+                const SizedBox(height: 16),
+                Text(
+                  isServerOnline ? "O NAS ESTÁ LIGADO" : "O NAS ESTÁ DESLIGADO",
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  isServerOnline 
+                    ? "Outros dispositivos podem se conectar." 
+                    : "Rode 'node dist/server.js' no Termux.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey[600]),
+                ),
+                const Divider(height: 30),
+                // Exibição do IP
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text("Seu Endereço IP:", style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        Text(myIp, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.copy, color: Colors.blue),
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: myIp));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                           const SnackBar(content: Text("IP copiado para a área de transferência!")),
+                        );
+                      },
+                    )
+                  ],
+                )
               ],
             ),
           ),
 
-          const Divider(),
           const Padding(
-            padding: EdgeInsets.all(8.0),
-            child: Text(
-              "Arquivos na Memória do Celular:",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text("Arquivos Hospedados (Pasta Local)", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             ),
           ),
 
-          // === LISTA DE ARQUIVOS LOCAIS ===
+          // === LISTA DE ARQUIVOS ===
           Expanded(
-            child: localFiles.isEmpty
-                ? const Center(
-                    child: Text("Nenhum arquivo na pasta Downloads/GabrielNAS"),
-                  )
-                : ListView.builder(
-                    itemCount: localFiles.length,
-                    itemBuilder: (context, index) {
-                      final file = localFiles[index];
-                      final name = file.path.split('/').last;
-                      return ListTile(
-                        leading: const Icon(
-                          Icons.folder_shared,
-                          color: Colors.orange,
-                        ),
-                        title: Text(name),
-                        subtitle: Text(file.statSync().modified.toString()),
-                        onTap: () {
-                          // Abre o arquivo usando o app padrão do Android
-                          OpenFile.open(file.path);
-                        },
-                      );
-                    },
-                  ),
+            child: Container(
+              color: Colors.white,
+              child: localFiles.isEmpty
+                  ? Center(child: Text("Nenhum arquivo em $localPath", textAlign: TextAlign.center))
+                  : ListView.separated(
+                      itemCount: localFiles.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final file = localFiles[index];
+                        final name = file.path.split('/').last;
+                        return ListTile(
+                          leading: const CircleAvatar(
+                            backgroundColor: Colors.blueGrey,
+                            child: Icon(Icons.folder, color: Colors.white),
+                          ),
+                          title: Text(name),
+                          trailing: const Icon(Icons.open_in_new, size: 18),
+                          onTap: () => OpenFile.open(file.path),
+                        );
+                      },
+                    ),
+            ),
           ),
         ],
       ),
